@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="am">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>YD Quiz</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1d7a4d">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{--bg:#f6f5f1;--card:#fff;--text:#1d1d1b;--muted:#6b6a66;--accent:#1d7a4d;--ok:#1d7a4d;--bad:#c0392b;--line:#dcdad3;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141412;--card:#1f1f1c;--text:#f1efe8;--muted:#a09e96;--accent:#4cc48a;--ok:#4cc48a;--bad:#ef7a6c;--line:#38372f;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#141412;--card:#1f1f1c;--text:#f1efe8;--muted:#a09e96;--accent:#4cc48a;--ok:#4cc48a;--bad:#ef7a6c;--line:#38372f;color-scheme:dark}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:"Noto Sans Ethiopic","Nyala","Abyssinica SIL",system-ui,sans-serif;display:flex;justify-content:center;padding:20px 16px;min-height:100vh}
+.wrap{width:100%;max-width:480px}
+h1{font-size:22px;margin:0 0 4px}
+.sub{color:var(--muted);margin:0 0 20px;font-size:15px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
+.bar{height:6px;background:var(--line);border-radius:3px;margin-bottom:16px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent);width:0;transition:width .3s}
+.meta{display:flex;justify-content:space-between;color:var(--muted);font-size:14px;margin-bottom:10px}
+.q{font-size:20px;line-height:1.5;margin:0 0 16px}
+button{font:inherit;color:var(--text);background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:14px;width:100%;text-align:left;margin-bottom:10px;font-size:17px;cursor:pointer}
+button:active{transform:scale(.98)}
+button.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 15%,var(--card))}
+button.bad{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 15%,var(--card))}
+button.main{background:var(--accent);color:#fff;border-color:var(--accent);text-align:center;font-weight:600}
+.big{font-size:48px;font-weight:700;text-align:center;margin:8px 0}
+.c{text-align:center;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>YD Quiz</h1>
+  <p class="sub">የእውቀት ጨዋታ · አስር ጥያቄዎች፤ ስንቱን ትመልሳለህ?</p>
+  <div class="card" id="box"></div>
+</div>
+<script>
+// ጥያቄዎችን እዚህ ማስተካከል ትችላለህ: [ጥያቄ, ትክክለኛ መልስ, ሌሎች ሦስት መልሶች]
+var QUESTIONS = [
+  ["የኢትዮጵያ ዋና ከተማ የትኛው ነው?","አዲስ አበባ",["ባህር ዳር","ሀዋሳ","መቀሌ"]],
+  ["ዓባይ ወንዝ ከየትኛው ሐይቅ ይነሳል?","ጣና",["ዘዋይ","አባያ","ላንጋኖ"]],
+  ["አንድ ሳምንት ስንት ቀናት አሉት?","7",["5","6","8"]],
+  ["የኢትዮጵያ ባንዲራ ቀለማት የትኞቹ ናቸው?","አረንጓዴ፣ ቢጫ፣ ቀይ",["ሰማያዊ፣ ነጭ፣ ቀይ","ጥቁር፣ ቢጫ፣ አረንጓዴ","ነጭ፣ ቀይ፣ ሰማያዊ"]],
+  ["በዓለም ላይ ትልቁ ውቅያኖስ የትኛው ነው?","ፓሲፊክ",["አትላንቲክ","ህንድ","አርክቲክ"]],
+  ["2 + 2 × 3 ስንት ነው?","8",["12","10","6"]],
+  ["በአንድ የእግር ኳስ ቡድን ሜዳ ላይ ስንት ተጫዋቾች ይጫወታሉ?","11",["9","10","12"]],
+  ["ላሊበላ የሚገኘው በየትኛው ክልል ነው?","አማራ",["ኦሮሚያ","ትግራይ","ሲዳማ"]],
+  ["በኢትዮጵያ ዓመት ስንት ወራት አሉት?","13",["12","11","14"]],
+  ["ፀሐይ ምንድን ናት?","ኮከብ",["ፕላኔት","ጨረቃ","ሳተላይት"]],
+  ["የኢትዮጵያ ረጅሙ ተራራ ራስ ዳሽን የሚገኘው በየትኛው ክልል ነው?","አማራ",["ኦሮሚያ","ትግራይ","አፋር"]],
+  ["በአፍሪካ በቆዳ ስፋት ትልቋ አገር የትኛዋ ናት?","አልጄሪያ",["ናይጄሪያ","ኮንጎ","ግብፅ"]],
+  ["የአድዋ ጦርነት የተካሄደው በየትኛው ዓመት ነው?","1888 ዓ.ም",["1868 ዓ.ም","1898 ዓ.ም","1908 ዓ.ም"]],
+  ["በአድዋ ጦርነት ኢትዮጵያ ማንን አሸነፈች?","ጣሊያንን",["ብሪታንያን","ፈረንሳይን","ግብፅን"]],
+  ["በዓለም ላይ ትልቁ እንስሳ የትኛው ነው?","ሰማያዊ ዓሣ ነባሪ",["ዝሆን","ቀጭኔ","ሻርክ"]],
+  ["የውሃ ኬሚካላዊ ቀመር ምንድን ነው?","H₂O",["CO₂","O₂","NaCl"]],
+  ["አንድ ሰዓት ስንት ደቂቃ ነው?","60",["50","100","30"]],
+  ["12 × 12 ስንት ነው?","144",["124","132","154"]],
+  ["ከፕላኔቶች ለፀሐይ የቀረበችው የትኛዋ ናት?","ሜርኩሪ",["ቬኑስ","ምድር","ማርስ"]],
+  ["ምድር ስንት ጨረቃ አላት?","1",["2","3","0"]],
+  ["ኃይሌ ገብረ ሥላሴ በምን ስፖርት ታዋቂ ነው?","አትሌቲክስ",["እግር ኳስ","ቦክስ","ዋና"]],
+  ["አበበ ቢቂላ በ1960 የሮም ኦሎምፒክ ማራቶንን እንዴት ሮጠ?","በባዶ እግሩ",["በስፖርት ጫማ","በሸራ ጫማ","በቦት ጫማ"]],
+  ["ቡና መጀመሪያ የተገኘባት አገር የትኛዋ ናት?","ኢትዮጵያ",["ብራዚል","ኮሎምቢያ","የመን"]],
+  ["የእግር ኳስ ጨዋታ ስንት ደቂቃ ይፈጃል?","90",["60","80","100"]],
+  ["የአፍሪካ ህብረት ዋና መሥሪያ ቤት የት ነው?","አዲስ አበባ",["ናይሮቢ","ካይሮ","አክራ"]],
+  ["የኤቨረስት ተራራ የሚገኘው በየትኛው አህጉር ነው?","እስያ",["አፍሪካ","አውሮፓ","አሜሪካ"]],
+  ["ከሚከተሉት የኢትዮጵያ ጎረቤት አገር የትኛው ነው?","ኬንያ",["ናይጄሪያ","ጋና","ሴኔጋል"]],
+  ["ተራ ዓመት ስንት ቀናት አሉት?","365",["360","350","380"]],
+  ["ሰው ለመተንፈስ የሚፈልገው ጋዝ የትኛው ነው?","ኦክሲጅን",["ናይትሮጅን","ሂሊየም","ካርቦን ዳይኦክሳይድ"]],
+  ["100 ÷ 4 ስንት ነው?","25",["20","30","40"]],
+  ["የ2022 የዓለም ዋንጫን ያሸነፈችው አገር የትኛዋ ናት?","አርገንቲና",["ፈረንሳይ","ብራዚል","ክሮኤሽያ"]],
+  ["የ2018 የዓለም ዋንጫን ያሸነፈችው አገር የትኛዋ ናት?","ፈረንሳይ",["ገርማን","ብራዚል","ስፈይን"]],
+  ["በዓለም ዋንጫ በብዛት ያሸነፈች አገር የትኛዋ ናት?","ብራዚል",["ገርማን","ጣሊያን","አርገንቲና"]],
+  ["ለዊኬል ሜሲ የተወለደው በየትኛው አገር ነው?","አርገንቲና",["ስፈይን","ብራዚል","጖ርቱጋል"]],
+  ["ክሪስቲያኖ ሮናልዶ የየትኛዋ አገር ተጫዋች ነው?","጖ርቱጋል",["ስፈይን","ብራዚል","ጣሊያ"]],
+  ["የ2010 የዓለም ዋንጫ በየትኛዋ አገር ተካሄደ?","ደቡብ አፍሪካ",["ብራዚል","ናይጄሪያ","ግብፅ"]],
+  ["የ2022 የዓለም ዋንጫ በየትኛዋ አገር ተካሄደ?","ኪታር",["ሩሲያ","ብራዚል","ጃፓን"]],
+  ["በእግር ኳስ በቅጥባ ክልል ውስጥ እጅን መጠቀም የሚችለው የትኛው ተጫዋች ነው?","ግብ ጠባቂ",["አጥሻይ","ተከላከይ","አማካይ"]],
+  ["ቀይ ካርድ ያገኛ ተጫዋች ምን ይሆናል?","ከሜዳ ይባረራል",["ነጻ ምት ያገኛል","ተጨማሪ ደቂቃ ያገኛል","ቢያዬ ካርድ ይሰረዛል"]],
+  ["ኢትዮጵያ የአፍሪካ ዋንጫን ያሸነፈችበት ዓመት (እ.ኤ.አ.) የትኛው ነው?","1962",["1957","1968","1974"]],
+  ["የኢትዮጵያ ብሔራዊ የእግር ኳስ ቡድን ቅጥል ስም ምንድን ነው?","ዋሊያዎች",["አንበሻዎች","ንስሮች","ነብሮች"]],
+  ["ሪያል ማድሪድ የየትኛው አገር ክሊብ ነው?","ስፈይን",["ጣሊያ","ፈረንሳይ","጖ርቱጋል"]],
+  ["ማንችስተር ዩናይተድ በየትኛው አገር ይጠወታል?","እንግሊዝ",["ስፈይን","ገርማን","ፈረንሳይ"]],
+  ["ባየርን ምዙንክ የየትኛው አገር ክሊብ ነው?","ገርማን",["ኦስትሪያ","ስዊዘርላንድ","ሆላንድ"]],
+  ["ፔሌ የየትኛው አገር ተጫዋች ነበረ?","ብራዚል",["አርገንቲና","ኡራግዋይ","ኮሎምቢያ"]],
+  ["የዓለም ዋንጫ በስንት ዓመት አንዴ ይካሄዳል?","4",["2","3","5"]],
+  ["ዲዬጎ ማራዶና በ 1986 የዓለም ዋንጫ ለየትኛው አገር አሸነከ?","አርገንቲና",["ብራዚል","ጣሊያ","ገርማን"]],
+  ["ሞሃመድ ሳላህ የየትኛው አገር ተጫዋች ነው?","ግብፅ",["ሞሮኮ","ሴኔጋል","አልጄሪያ"]],
+  ["ሞሮኮ በ 2022 የዓለም ዋንጫ እስከየት ደረሰች?","ግማሽ ፍጻሜ",["ሩብይ ፍጻሜ","ፍጻሜ","የምድብ ማጭበር"]]
+];
+var ALL = QUESTIONS;
+QUESTIONS = shuffle(ALL).slice(0, 10);
+var box=document.getElementById("box"),i=0,score=0,locked=false,best=0;
+try{best=parseInt(localStorage.getItem("best")||"0",10)||0}catch(e){}
+function shuffle(a){a=a.slice();for(var k=a.length-1;k>0;k--){var j=Math.floor(Math.random()*(k+1));var t=a[k];a[k]=a[j];a[j]=t}return a}
+function start(){QUESTIONS=shuffle(ALL).slice(0,10);i=0;score=0;show()}
+function intro(){
+  box.innerHTML='<div class="big">🧠</div><p class="c">ምርጥ ውጤትህ፦ '+best+' / '+QUESTIONS.length+'</p><button class="main" id="go">ጀምር</button>';
+  document.getElementById("go").onclick=start;
+}
+function show(){
+  locked=false;
+  var q=QUESTIONS[i],opts=shuffle([q[1]].concat(q[2]));
+  var h='<div class="bar"><i style="width:'+(i/QUESTIONS.length*100)+'%"></i></div>'+
+    '<div class="meta"><span>ጥያቄ '+(i+1)+' / '+QUESTIONS.length+'</span><span>ነጥብ፦ '+score+'</span></div>'+
+    '<p class="q">'+q[0]+'</p>';
+  opts.forEach(function(o,n){h+='<button data-n="'+n+'">'+o+'</button>'});
+  h+='<div id="nx"></div>';
+  box.innerHTML=h;
+  var btns=box.querySelectorAll("button[data-n]");
+  btns.forEach(function(b){b.onclick=function(){
+    if(locked)return;locked=true;
+    var right=b.textContent===q[1];
+    if(right){score++;b.className="ok"}else{b.className="bad";btns.forEach(function(x){if(x.textContent===q[1])x.className="ok"})}
+    var nx=document.getElementById("nx");
+    nx.innerHTML='<button class="main" id="next">'+(i+1<QUESTIONS.length?"ቀጣይ":"ውጤት ይመልከቱ")+'</button>';
+    document.getElementById("next").onclick=function(){i++;if(i<QUESTIONS.length)show();else finish()};
+  }});
+}
+function finish(){
+  if(score>best){best=score;try{localStorage.setItem("best",String(best))}catch(e){}}
+  var msg=score>=9?"በጣም ጎበዝ! 🏆":score>=6?"ጥሩ ነው! 👏":"እንደገና ሞክር 💪";
+  box.innerHTML='<p class="c">ውጤትህ</p><div class="big">'+score+' / '+QUESTIONS.length+'</div><p class="c">'+msg+'</p><button class="main" id="again">እንደገና ተጫወት</button>';
+  document.getElementById("again").onclick=start;
+}
+intro();
+if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}
+</script>
+</body>
+</html>
